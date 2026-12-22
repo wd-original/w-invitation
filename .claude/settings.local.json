@@ -1,0 +1,33 @@
+{
+    "permissions": {
+        "defaultMode": "acceptEdits",
+        "allow": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash(npm run *)",
+        "Bash(git status)",
+        "Bash(git diff *)",
+        "Bash(git add *)",
+        "Bash(git commit *)"
+        ],
+        "deny": [
+        "Read(~/.ssh/**)",
+        "Read(~/.aws/**)",
+        "Read(~/.config/**)",
+        "Read(~/.gnupg/**)",
+        "Read(./.env)",
+        "Read(./.env.*)",
+        "Edit(~/.ssh/**)",
+        "Edit(~/.config/**)",
+        "Bash(sudo *)",
+        "Bash(rm -rf /*)",
+        "Bash(curl * | sh)",
+        "Bash(curl * | bash)"
+        ]
+    },
+    "sandbox": {
+        "enabled": true,
+        "autoAllowBashIfSandboxed": true
+    }
+}
