@@ -1,5 +1,5 @@
 # introduction
-We have a pair "**Mihaela**" & "**Stanislav**", we need to do a digital invitation for them.
+We have a pair "**Mihaela**" & "**Stanislav**", we need to do a digital invitation for their wedding.
 
 I will deal with concept, ideas, hosting, forms, and other stuff.
 
