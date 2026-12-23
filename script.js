@@ -54,14 +54,50 @@ function buildCalendar() {
 
 
 /* =========================================================
-   Countdown (only works while it is on screen)
+   Flip clock (only works while it is on screen)
    ========================================================= */
+function createFlip(element) {
+  // two still halves, then the two leaves that fall over them
+  element.innerHTML = ['top', 'bottom', 'top leaf', 'bottom leaf']
+    .map((kind) => `<span class="half half--${kind}"><b></b></span>`).join('');
+  const [top, bottom, topLeaf, bottomLeaf] = element.children;
+  [bottom, topLeaf, bottomLeaf].forEach((half) => half.setAttribute('aria-hidden', 'true'));
+  const write = (half, text) => { half.firstChild.textContent = text; };
+  const FALL = 260;
+  let shown = null;
+
+  return (text, animate) => {
+    if (text === shown) return;
+    const previous = shown;
+    shown = text;
+    write(top, text);
+
+    if (!animate || previous === null) {
+      write(bottom, text);
+      return;
+    }
+
+    write(bottom, previous);
+    write(topLeaf, previous);
+    write(bottomLeaf, text);
+    topLeaf.animate(
+      [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }],
+      { duration: FALL, easing: 'ease-in' },
+    );
+    bottomLeaf.animate(
+      [{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }],
+      { duration: FALL, delay: FALL, easing: 'ease-out' },
+    ).onfinish = () => write(bottom, shown);
+  };
+}
+
 function startCountdown() {
   const target = new Date(WEDDING_DATE).getTime();
-  const fields = $$('#countdown .num');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flips = $$('#countdown .flip').map((element) => [element.dataset.unit, createFlip(element)]);
   let timer;
 
-  function update() {
+  function update(animate) {
     const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
     const values = {
       days: Math.floor(left / 86400),
@@ -69,18 +105,13 @@ function startCountdown() {
       minutes: Math.floor(left / 60) % 60,
       seconds: left % 60,
     };
-
-    fields.forEach((field) => {
-      const text = String(values[field.dataset.unit]).padStart(2, '0');
-      if (field.textContent !== text) field.textContent = text;
-    });
-
-    if (left > 0) timer = setTimeout(update, 1000 - (Date.now() % 1000) + 15);
+    flips.forEach(([unit, show]) => show(String(values[unit]).padStart(2, '0'), animate && !calm));
+    if (left > 0) timer = setTimeout(update, 1000 - (Date.now() % 1000) + 15, true);
   }
 
   new IntersectionObserver(([entry]) => {
     clearTimeout(timer);
-    if (entry.isIntersecting) update();
+    if (entry.isIntersecting) update(false);
   }, { rootMargin: '50% 0px' }).observe($('#countdown'));
 }
 
