@@ -7,21 +7,20 @@
    --------------------------------------------------------- */
 const WEDDING_DATE = '2027-08-02T16:00:00+03:00';
 
+/* The loading screen stays between these two times (milliseconds),
+   even if a slow connection is still downloading something. */
+const LOADER_MIN = 350;
+const LOADER_MAX = 800;
+
 const root = document.documentElement;
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-// seeded random, so torn edges look the same on every visit
-function random(seed) {
-  return () => {
-    seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const idle = () => new Promise((resolve) => {
+  if ('requestIdleCallback' in window) requestIdleCallback(resolve, { timeout: 400 });
+  else setTimeout(resolve, 60);
+});
 
 
 /* =========================================================
@@ -55,11 +54,12 @@ function buildCalendar() {
 
 
 /* =========================================================
-   Countdown
+   Countdown (only works while it is on screen)
    ========================================================= */
 function startCountdown() {
   const target = new Date(WEDDING_DATE).getTime();
   const fields = $$('#countdown .num');
+  let timer;
 
   function update() {
     const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
@@ -72,17 +72,16 @@ function startCountdown() {
 
     fields.forEach((field) => {
       const text = String(values[field.dataset.unit]).padStart(2, '0');
-      if (field.textContent === text) return;
-      field.textContent = text;
-      field.classList.remove('tick');
-      void field.offsetWidth; // restart the animation
-      field.classList.add('tick');
+      if (field.textContent !== text) field.textContent = text;
     });
 
-    if (left > 0) setTimeout(update, 1000 - (Date.now() % 1000) + 15);
+    if (left > 0) timer = setTimeout(update, 1000 - (Date.now() % 1000) + 15);
   }
 
-  update();
+  new IntersectionObserver(([entry]) => {
+    clearTimeout(timer);
+    if (entry.isIntersecting) update();
+  }, { rootMargin: '50% 0px' }).observe($('#countdown'));
 }
 
 
@@ -105,281 +104,114 @@ function fixScriptLetters() {
 
 
 /* =========================================================
-   Torn paper
+   Loading screen: waits for what the first screens need
    ========================================================= */
-function buildTears() {
-  $$('.tear').forEach((tear) => {
-    const rand = random(Number(tear.dataset.seed));
-    const height = tear.classList.contains('tear--tall') ? 40 : 26;
-
-    function edge(base, amplitude) {
-      const points = [];
-      let drift = 0;
-      for (let x = 0; x < 1000; x += 5 + rand() * 13) {
-        drift = clamp(drift + (rand() - 0.5) * amplitude, -amplitude, amplitude);
-        points.push(`${x.toFixed(1)},${(base + drift + (rand() - 0.5) * 4).toFixed(1)}`);
-      }
-      points.push(`1000,${(base + drift).toFixed(1)}`, `1000,${height}`, `0,${height}`);
-      return points.join(' ');
-    }
-
-    tear.innerHTML = `<svg viewBox="0 0 1000 ${height}" preserveAspectRatio="none" aria-hidden="true">
-      <polygon class="fibre" points="${edge(height * 0.36, height * 0.24)}"/>
-      <polygon class="body" points="${edge(height * 0.62, height * 0.24)}"/>
-    </svg>`;
+async function runLoader() {
+  const loader = $('#loader');
+  const bar = $('.loader-bar', loader);
+  const textures = ['grain', 'lace-paper', 'lace-trim'].map((name) => {
+    const image = new Image();
+    image.src = `images/textures/${name}.webp`;
+    return image;
   });
-}
 
-function buildTornPhotos() {
-  $$('.torn-photo').forEach((photo) => {
-    const rand = random(Number(photo.dataset.seed));
+  const tasks = [
+    document.fonts.load('20px Handwriting'),
+    ...[...textures, ...$$('.env-seal img, .hero-photo, .hero-crest img')].map((image) => image.decode()),
+  ];
 
-    function ragged(inset, amplitude) {
-      const steps = 34;
-      const jitter = () => (inset + rand() * amplitude).toFixed(1);
-      const at = (i) => `${((i / steps) * 100).toFixed(2)}%`;
-      const back = (i) => `${(100 - (i / steps) * 100).toFixed(2)}%`;
-      const points = [];
-      for (let i = 0; i < steps; i++) points.push(`${at(i)} ${jitter()}px`);
-      for (let i = 0; i < steps; i++) points.push(`calc(100% - ${jitter()}px) ${at(i)}`);
-      for (let i = 0; i < steps; i++) points.push(`${back(i)} calc(100% - ${jitter()}px)`);
-      for (let i = 0; i < steps; i++) points.push(`${jitter()}px ${back(i)}`);
-      return `polygon(${points.join(',')})`;
-    }
-
-    $('.torn-paper', photo).style.clipPath = ragged(0, 5);
-    $('img', photo).style.clipPath = ragged(6, 5);
-  });
-}
-
-
-/* =========================================================
-   Envelope: embossed floral paper + lace edge
-   ========================================================= */
-function buildLaceTexture() {
-  const size = 240;
-  const cell = size / 4;
-  const rand = random(7);
-  let shapes = '';
-
-  // small flowers and leaves on a jittered grid
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      const x = col * cell + (row % 2) * (cell / 2) + rand() * 14;
-      const y = row * cell + rand() * 14;
-      const s = 0.42 + rand() * 0.5;
-
-      let flower = '';
-      for (let p = 0; p < 6; p++) {
-        flower += `<path transform="rotate(${p * 60})" d="M0-5C-12-11-15-26-6-27Q0-23 6-27C15-26 12-11 0-5Z"/>`;
-        flower += `<path transform="rotate(${p * 60})" d="M0-9v-10"/>`;
-      }
-      flower += '<circle r="4"/><circle r="1"/>';
-      shapes += `<g transform="translate(${x} ${y}) rotate(${Math.floor(rand() * 60)}) scale(${s})">${flower}</g>`;
-
-      shapes += `<g transform="translate(${x + cell / 2} ${y + cell / 2}) rotate(${Math.floor(rand() * 360)}) scale(${s})">
-        <path d="M-15 0Q0-11 15 0Q0 11-15 0ZM-15 0H10M-24 7Q-20 0-15 0"/></g>`;
-    }
-  }
-
-  // repeat around the tile so there are no seams
-  let tiles = '';
-  [-size, 0, size].forEach((dx) => [-size, 0, size].forEach((dy) => {
-    tiles += `<use href="#m" x="${dx}" y="${dy}"/>`;
-  }));
-
-  const svg = `<svg xmlns="${SVG_NS}" width="${size}" height="${size}" fill="none" stroke-linecap="round">
-    <defs><g id="m">${shapes}</g></defs>
-    <g stroke="#8a7452" stroke-opacity=".11" stroke-width="2.2" transform="translate(1.2 1.5)">${tiles}</g>
-    <g stroke="#fff" stroke-opacity=".85" stroke-width="1.8" fill="#fff" fill-opacity=".22">${tiles}</g>
-  </svg>`;
-
-  root.style.setProperty('--lace-tile', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-}
-
-function drawEnvelope() {
-  const envelope = $('#envelope');
-  if (!envelope) return;
-
-  const W = envelope.clientWidth;
-  const H = envelope.clientHeight;
-  const side = H * 0.47;                 // flap edge at the screen sides
-  const tip = H * 0.645;                 // flap point, where the seal sits
-  const r = Math.min(46, W * 0.09);      // rounding of the point
-  const rise = r * ((tip - side) / (W / 2));
-  const left = [W / 2 - r, tip - rise];
-  const right = [W / 2 + r, tip - rise];
-  const edge = `M0 ${side} L${left} Q${W / 2} ${tip + rise * 0.2} ${right} L${W} ${side}`;
-
-  $('.env-flap-paper').style.clipPath =
-    `path('M0 0 H${W} V${side} L${right} Q${W / 2} ${tip + rise * 0.2} ${left} L0 ${side} Z')`;
-  $('.env-pocket-paper').style.clipPath =
-    `path('M0 ${side - 3} L${left[0]} ${left[1] - 3} Q${W / 2} ${tip - 3} ${right[0]} ${right[1] - 3} L${W} ${side - 3} V${H} H0 Z')`;
-
-  // lace trim that follows the edge
-  const lace = $('.env-lace');
-  lace.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const guide = document.createElementNS(SVG_NS, 'path');
-  guide.setAttribute('d', edge);
-  lace.replaceChildren(guide);
-  guide.setAttribute('fill', 'none');
-
-  const length = guide.getTotalLength();
-  const s = clamp(W / 390, 0.85, 1.25);
-  const count = Math.round(length / (21 * s));
-  const step = length / count;
-
-  const at = (l, offset) => {
-    const p = guide.getPointAtLength(l);
-    const a = guide.getPointAtLength(Math.max(0, l - 2));
-    const b = guide.getPointAtLength(Math.min(length, l + 2));
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    return {
-      x: p.x - Math.sin(angle) * offset,
-      y: p.y + Math.cos(angle) * offset,
-      deg: (angle * 180) / Math.PI,
-    };
+  let done = 0;
+  const step = () => {
+    done += 1;
+    bar.style.transform = `scaleX(${done / tasks.length})`;
   };
+  const everything = Promise.all(tasks.map((task) => task.then(step, step)));
 
-  let scallops = '';
-  let details = '';
+  await Promise.all([wait(LOADER_MIN), Promise.race([everything, wait(LOADER_MAX)])]);
+  bar.style.transform = 'scaleX(1)';
+  await wait(140);
+  loader.remove();
+}
 
-  for (let i = 0; i <= count; i++) {
-    const c = at(i * step, 5 * s);
-    scallops += `<circle cx="${c.x}" cy="${c.y}" r="${12.5 * s}"/>`;
-
-    // eyelets around each scallop
-    [-58, -20, 20, 58].forEach((a) => {
-      const rad = ((c.deg + 90 + a) * Math.PI) / 180;
-      details += `<circle class="hole" cx="${c.x + Math.cos(rad) * 8.6 * s}" cy="${c.y + Math.sin(rad) * 8.6 * s}" r="${1.5 * s}"/>`;
-    });
-
-    const m = at(i * step, -13 * s);
-    if (i % 2 === 0) {
-      let petals = '';
-      for (let p = 0; p < 6; p++) {
-        const rad = (p * Math.PI) / 3;
-        petals += `<circle cx="${Math.cos(rad) * 6 * s}" cy="${Math.sin(rad) * 6 * s}" r="${4.2 * s}"/>`;
-      }
-      details += `<g class="bloom" transform="translate(${m.x} ${m.y})">${petals}<circle r="${2.6 * s}"/></g>`;
-    } else {
-      details += `<g class="bloom" transform="translate(${m.x} ${m.y}) rotate(${m.deg})">
-        <ellipse rx="${7 * s}" ry="${2.8 * s}" transform="rotate(32)"/>
-        <ellipse rx="${7 * s}" ry="${2.8 * s}" transform="rotate(-32)"/></g>`;
-    }
+/* Then, while the guest looks at the envelope: load and decode the
+   other images one by one, so nothing is decoded during a scroll. */
+async function loadRestInBackground() {
+  for (const image of $$('img[loading="lazy"]')) {
+    await idle();
+    image.loading = 'eager';
+    await image.decode().catch(() => {});
   }
-
-  lace.innerHTML = `
-    <style>
-      .base { fill: #fbf8f2; stroke: #d6ccba; stroke-width: .9; }
-      .band { fill: none; stroke: #fbf8f2; stroke-width: ${24 * s}px; }
-      .hole { fill: #cfc3ae; }
-      .bloom * { fill: #fffdf9; stroke: #cbbfa9; stroke-width: .8; }
-      .stitch { fill: none; stroke: #c4b7a0; stroke-width: 2.4; stroke-dasharray: 0 6.5; stroke-linecap: round; }
-    </style>
-    <g class="base">${scallops}</g>
-    <path class="band" d="${edge}" transform="translate(0 ${-7 * s})"/>
-    <path class="stitch" d="${edge}" transform="translate(0 ${-28 * s})"/>
-    <path class="stitch" d="${edge}" transform="translate(0 ${-1 * s})"/>
-    ${details}`;
 }
 
 
 /* =========================================================
-   Scroll reveals
+   Scroll animations. The browser does all the moving (CSS
+   transform + opacity); JS only adds classes, never on scroll.
    ========================================================= */
-function startReveals() {
-  const elements = $$('[data-reveal]');
+const ABOVE = '99999px'; // anything already scrolled past counts as seen
 
-  if (!('IntersectionObserver' in window)) {
-    elements.forEach((el) => el.classList.add('in'));
-    return;
-  }
-
+function once(selector, className, options) {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
-      entry.target.classList.add('in');
+      entry.target.classList.add(className);
       observer.unobserve(entry.target);
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  }, options);
+  $$(selector).forEach((element) => observer.observe(element));
+}
 
-  elements.forEach((el) => observer.observe(el));
+function whileInside(selector, className, rootMargin) {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => entry.target.classList.toggle(className, entry.isIntersecting));
+  }, { rootMargin });
+  $$(selector).forEach((element) => observer.observe(element));
+}
+
+// .near: about a screen away, the browser draws the element in advance
+function prepareAnimations() {
+  whileInside('[data-reveal], .event, .calendar', 'near', '90% 0px');
+}
+
+function startAnimations() {
+  // .in: slide / fade / write
+  once('[data-reveal]', 'in', { threshold: 0.12, rootMargin: `${ABOVE} 0px -6% 0px` });
+  // .lit: program bulb together with the wire that leads to it
+  once('.event', 'lit', { threshold: 0.5, rootMargin: `${ABOVE} 0px -32% 0px` });
+  // .live: endless animations run only in sections that are on screen
+  whileInside('main > *', 'live', '0px');
 }
 
 
 /* =========================================================
-   Program: winding route that draws itself while scrolling
+   Map: heavy, so it waits for a pause in scrolling
    ========================================================= */
-function setupTimeline() {
-  const timeline = $('.timeline');
-  const events = $$('.event', timeline);
-  const base = $('.route-base', timeline);
-  const fill = $('.route-fill', timeline);
-  const marker = $('.route-marker', timeline);
-  let nodes = [];
-  let length = 0;
-  let waiting = false;
+function setupMap() {
+  const frame = $('.map iframe');
+  let timer;
 
-  function build() {
-    $('.route', timeline).setAttribute('viewBox', `0 0 ${timeline.clientWidth} ${timeline.clientHeight}`);
+  const load = () => {
+    clearTimeout(timer);
+    window.removeEventListener('scroll', postpone);
+    near.disconnect();
+    visible.disconnect();
+    if (!frame.src) frame.src = frame.dataset.src;
+  };
+  const postpone = () => {
+    clearTimeout(timer);
+    timer = setTimeout(load, 300);
+  };
 
-    nodes = events.map((event) => {
-      const node = $('.event-node', event);
-      return {
-        x: event.offsetLeft + node.offsetLeft + node.offsetWidth / 2,
-        y: event.offsetTop + node.offsetTop + node.offsetHeight / 2,
-      };
-    });
+  const near = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    near.disconnect();
+    window.addEventListener('scroll', postpone, { passive: true });
+    postpone();
+  }, { rootMargin: '200% 0px' });
+  const visible = new IntersectionObserver(([entry]) => entry.isIntersecting && load());
 
-    let d = `M${nodes[0].x} ${nodes[0].y}`;
-    for (let i = 1; i < nodes.length; i++) {
-      const from = nodes[i - 1];
-      const to = nodes[i];
-      const bend = (to.y - from.y) * 0.55;
-      d += ` C${from.x} ${from.y + bend} ${to.x} ${to.y - bend} ${to.x} ${to.y}`;
-    }
-
-    base.setAttribute('d', d);
-    fill.setAttribute('d', d);
-    length = fill.getTotalLength();
-    fill.style.strokeDasharray = length;
-    update();
-  }
-
-  function update() {
-    waiting = false;
-    const reached = window.innerHeight * 0.68 - timeline.getBoundingClientRect().top;
-    const y = clamp(reached, nodes[0].y, nodes[nodes.length - 1].y);
-
-    // the route only ever goes down, so search for the length at this height
-    let low = 0;
-    let high = length;
-    for (let i = 0; i < 18; i++) {
-      const mid = (low + high) / 2;
-      if (fill.getPointAtLength(mid).y < y) low = mid;
-      else high = mid;
-    }
-
-    const point = fill.getPointAtLength(low);
-    fill.style.strokeDashoffset = length - low;
-    marker.setAttribute('transform', `translate(${point.x} ${point.y})`);
-
-    events.forEach((event, i) => {
-      const on = reached >= nodes[i].y - 2;
-      event.classList.toggle('reached', on);
-      if (on) event.classList.add('seen');
-    });
-  }
-
-  window.addEventListener('scroll', () => {
-    if (waiting) return;
-    waiting = true;
-    requestAnimationFrame(update);
-  }, { passive: true });
-
-  build();
-  return build;
+  near.observe(frame);
+  visible.observe(frame);
 }
 
 
@@ -402,29 +234,35 @@ function setupMusic() {
 
 
 /* =========================================================
-   Opening the envelope
+   Envelope
    ========================================================= */
 function setupEnvelope() {
   const envelope = $('#envelope');
   let opened = false;
 
-  function open() {
-    if (opened) return;
-    opened = true;
-    window.scrollTo(0, 0);
-    envelope.classList.add('opening');
-
-    setTimeout(() => {
-      document.body.classList.add('is-open');
-      startReveals();
-    }, 500);
-
-    setTimeout(() => {
-      envelope.remove();
-      root.classList.remove('locked');
-    }, 1900);
+  // tilt the lace so it follows the flap on any screen shape
+  function fit() {
+    const { clientWidth: width, clientHeight: height } = envelope;
+    envelope.style.setProperty('--edge-angle', `${Math.atan2(height * 0.175, width / 2)}rad`);
+    envelope.style.setProperty('--trim', clamp(width / 390, 0.85, 1.25));
   }
 
+  async function open() {
+    if (opened) return;
+    opened = true;
+    window.removeEventListener('resize', fit);
+    envelope.classList.add('opening');
+
+    await wait(500);
+    document.body.classList.add('is-open');
+    await wait(1400);
+    envelope.remove();
+    root.classList.remove('locked');
+    startAnimations();
+  }
+
+  fit();
+  window.addEventListener('resize', fit);
   envelope.addEventListener('click', open);
   envelope.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -437,26 +275,20 @@ function setupEnvelope() {
 /* =========================================================
    Start
    ========================================================= */
-if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-window.scrollTo(0, 0);
+async function start() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
 
-buildCalendar();
-fixScriptLetters();
-buildTears();
-buildTornPhotos();
-buildLaceTexture();
-drawEnvelope();
-setupEnvelope();
-setupMusic();
-startCountdown();
-const rebuildTimeline = setupTimeline();
+  setupEnvelope();
+  fixScriptLetters();
+  buildCalendar();
+  await runLoader();
 
-let resizeTimer;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    drawEnvelope();
-    rebuildTimeline();
-  }, 150);
-});
-window.addEventListener('load', rebuildTimeline);
+  prepareAnimations();
+  setupMusic();
+  startCountdown();
+  setupMap();
+  loadRestInBackground();
+}
+
+start();

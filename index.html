@@ -4,11 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f1ea">
-  <title>Mihaela &amp; Stanislav · Invitație de nuntă</title>
+  <!-- Mihaela &amp; Stanislav -->
+  <title>Invitație de nuntă</title>
   <meta property="og:title" content="Mihaela &amp; Stanislav">
   <meta property="og:description" content="Vă invităm la nunta noastră!">
 
-  <link rel="preload" href="images/flourishes/seal.png" as="image">
+  <link rel="preload" href="images/flourishes/seal.webp" as="image">
   <link rel="stylesheet" href="style.css">
   <script>document.documentElement.classList.add('js', 'locked');</script>
   <script src="script.js" defer></script>
@@ -59,6 +60,13 @@
   </svg>
 
 
+  <!-- ============ LOADING SCREEN ============ -->
+  <div class="loader" id="loader" role="progressbar" aria-label="Se încarcă invitația">
+    <p class="loader-names" aria-hidden="true">M<span>&amp;</span>S</p>
+    <span class="loader-track"><span class="loader-bar"></span></span>
+  </div>
+
+
   <!-- ============ ENVELOPE COVER ============ -->
   <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Deschide invitația">
     <div class="env-pocket">
@@ -68,7 +76,8 @@
 
     <div class="env-flap">
       <div class="env-paper env-flap-paper"></div>
-      <svg class="env-lace" aria-hidden="true"></svg>
+      <span class="env-trim env-trim--l"></span>
+      <span class="env-trim env-trim--r"></span>
 
       <div class="env-content">
         <p class="env-tagline script">O scrisoare din inimile noastre</p>
@@ -80,7 +89,7 @@
         </p>
       </div>
 
-      <img class="env-seal" src="images/flourishes/seal.png" alt="">
+      <span class="env-seal"><img src="images/flourishes/seal.webp" alt="" width="615" height="640"></span>
     </div>
   </div>
 
@@ -92,7 +101,7 @@
       <img class="hero-photo" src="images/using-images/bribe-groom3.jpg" alt="Mirii">
 
       <div class="hero-top">
-        <img class="hero-crest" src="images/flourishes/S&amp;M.png" alt="Monograma S și M" width="1351" height="1164">
+        <div class="hero-crest"><img src="images/flourishes/S&amp;M.webp" alt="Monograma S și M" width="676" height="582"></div>
         <h1 class="hero-names">
           <span>Mihaela</span>
           <span class="hero-amp script">&amp;</span>
@@ -106,18 +115,18 @@
 
     <!-- ============ 2. MUSIC ============ -->
     <section class="music paper">
-      <div class="tear tear--top" data-seed="11"></div>
+      <div class="tear tear--music"></div>
 
       <button class="music-btn" type="button" aria-label="Redă melodia" data-reveal="zoom">
-        <img src="images/flourishes/music.png" alt="" width="820" height="408">
+        <img src="images/flourishes/music.webp" alt="" width="820" height="408">
         <span class="note note-1" aria-hidden="true">♪</span>
         <span class="note note-2" aria-hidden="true">♫</span>
         <span class="note note-3" aria-hidden="true">♪</span>
       </button>
 
       <p class="music-text caps" data-reveal="up" style="--d:.2s">
-        <svg class="mini-heart"><use href="#heart"/></svg>
-        Apasă aici și lasă muzica să dea tonul bucuriei noastre!
+        <!-- <svg class="mini-heart"><use href="#heart"/></svg> -->
+        Apasă aici pentru a te scufunda în atmosfara nunții!
       </p>
 
       <audio id="song" src="sounds/wedding.mp3" preload="metadata"></audio>
@@ -126,16 +135,16 @@
 
     <!-- ============ 3. INVITATION ============ -->
     <section class="invite">
-      <img class="corner corner--tr" src="images/flourishes/upper-right-flower-decorations.png" alt="" loading="lazy" data-reveal="right">
-      <img class="corner corner--bl" src="images/flourishes/upper-right-flower-decorations.png" alt="" loading="lazy" data-reveal="left">
+      <img class="corner corner--tr" src="images/flourishes/upper-right-flower-decorations.webp" alt="" loading="lazy" data-reveal="right">
+      <img class="corner corner--bl" src="images/flourishes/upper-right-flower-decorations.webp" alt="" loading="lazy" data-reveal="left">
 
       <div class="arch" data-reveal="up">
         <svg class="arch-heart" data-reveal="zoom" style="--d:.3s"><use href="#heart"/></svg>
 
-        <h2 class="invite-title script" data-reveal="write" style="--d:.4s"><span>Vă invităm<br>la nunta noastră!</span></h2>
+        <h2 class="invite-title script" data-reveal="write" style="--d:.4s"><span class="wipe"><span>Vă invităm<br>la nunta noastră!</span></span></h2>
 
         <p class="invite-name script" data-reveal="left" style="--d:.2s">Mihaela</p>
-        <img class="invite-flower" src="images/flourishes/flower.png" alt="și" width="115" height="54" data-reveal="zoom" style="--d:.35s">
+        <img class="invite-ornament" src="images/flourishes/rings.webp" alt="și" width="462" height="304" loading="lazy" data-reveal="zoom" style="--d:.35s">
         <p class="invite-name script" data-reveal="right" style="--d:.5s">Stanislav</p>
 
         <svg class="divider" data-reveal="zoom"><use href="#divider"/></svg>
@@ -151,10 +160,10 @@
 
     <!-- ============ 4. OUR STORY ============ -->
     <section class="story paper paper--light">
-      <div class="tear tear--top" data-seed="23"></div>
-      <img class="story-bouquet" src="images/flourishes/flower-2.png" alt="" loading="lazy" data-reveal="zoom">
+      <div class="tear tear--story"></div>
+      <img class="story-bouquet" src="images/flourishes/flower-2.webp" alt="" loading="lazy" data-reveal="zoom">
 
-      <h2 class="title script" data-reveal="write"><span>Istoria noastră<br>de dragoste</span></h2>
+      <h2 class="title script" data-reveal="write"><span class="wipe"><span>Istoria noastră<br>de dragoste</span></span></h2>
 
       <p class="story-text" data-reveal="up">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur sodales ligula in libero.
@@ -184,18 +193,22 @@
             </clipPath>
           </defs>
           <image href="images/using-images/couple.jpg" x="-4" y="-2" width="108" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#heartClip)"/>
-          <path class="heart-line" pathLength="1" d="M50 87C20 66 3 49 3 28 3 13 14 3 27 3c10 0 19 6 23 15C54 9 63 3 73 3c13 0 24 10 24 25 0 21-17 38-47 59Z"/>
-          <path class="heart-line heart-line--outer" pathLength="1" d="M51 92.500C19 72-.5 52 .5 29 1 12 13 .5 28 1c10 .3 18 5 22 13C55 5 64 .3 74 .8 89 1.500 100 14 99.500 30 99 52 80 72 51 92.500Z"/>
         </svg>
+        <div class="heart-draw" aria-hidden="true">
+          <svg viewBox="-2 -2 104 98">
+            <path class="heart-line" d="M50 87C20 66 3 49 3 28 3 13 14 3 27 3c10 0 19 6 23 15C54 9 63 3 73 3c13 0 24 10 24 25 0 21-17 38-47 59Z"/>
+            <path class="heart-line heart-line--outer" d="M51 92.500C19 72-.5 52 .5 29 1 12 13 .5 28 1c10 .3 18 5 22 13C55 5 64 .3 74 .8 89 1.500 100 14 99.500 30 99 52 80 72 51 92.500Z"/>
+          </svg>
+        </div>
       </div>
     </section>
 
 
     <!-- ============ 5. PROGRAM ============ -->
     <section class="program">
-      <div class="tear tear--top" data-seed="37"></div>
+      <div class="tear tear--program"></div>
 
-      <h2 class="title script" data-reveal="write"><span>Programul zilei</span></h2>
+      <h2 class="title script" data-reveal="write"><span class="wipe"><span>Programul zilei</span></span></h2>
       <svg class="divider" data-reveal="zoom"><use href="#divider"/></svg>
 
       <ol class="timeline">
@@ -227,32 +240,24 @@
           <span class="event-node"><svg><use href="#i-tiara"/></svg></span>
           <div class="event-info"><time>00:30</time><h3 class="caps">Despodobitul miresei</h3></div>
         </li>
-
-        <li class="route-holder" aria-hidden="true">
-          <svg class="route">
-            <path class="route-base"/>
-            <path class="route-fill"/>
-            <g class="route-marker"><use href="#heart" x="-9" y="-8" width="18" height="16"/></g>
-          </svg>
-        </li>
       </ol>
     </section>
 
 
     <!-- ============ 6. SAVE THE DATE + LOCATION ============ -->
     <section class="date paper">
-      <div class="tear tear--top" data-seed="41"></div>
+      <div class="tear tear--date"></div>
 
       <div class="collage">
-        <figure class="torn-photo collage-a" data-seed="5" data-reveal="left">
-          <div class="torn-paper"><img src="images/using-images/bribe-groom2.jpg" alt="Mirii" loading="lazy"></div>
+        <figure class="torn-photo collage-a" data-reveal="left">
+          <img src="images/using-images/bribe-groom2.jpg" alt="Mirii" loading="lazy">
         </figure>
-        <figure class="torn-photo collage-b" data-seed="8" data-reveal="right" style="--d:.2s">
-          <div class="torn-paper"><img src="images/using-images/bribe-groom4.jpg" alt="Mirii" loading="lazy"></div>
+        <figure class="torn-photo collage-b" data-reveal="right" style="--d:.2s">
+          <img src="images/using-images/bribe-groom4.jpg" alt="Mirii" loading="lazy">
         </figure>
       </div>
 
-      <h2 class="title script" data-reveal="write"><span>Memorează Data</span></h2>
+      <h2 class="title script" data-reveal="write"><span class="wipe"><span>Memorează Data</span></span></h2>
 
       <div class="calendar" data-reveal="up">
         <svg class="clip-pin" viewBox="0 0 28 40" aria-hidden="true">
@@ -274,14 +279,15 @@
 
       <svg class="divider location-divider" data-reveal="zoom"><use href="#divider"/></svg>
 
-      <h2 class="title script" data-reveal="write"><span>Locația</span></h2>
+      <h2 class="title script" data-reveal="write"><span class="wipe"><span>Locația</span></span></h2>
 
-      <figure class="torn-photo venue" data-seed="14" data-reveal="zoom">
-        <div class="torn-paper"><img src="images/using-images/event-venue.jpg" alt="Locația evenimentului" loading="lazy"></div>
+      <figure class="torn-photo venue" data-reveal="zoom">
+        <img src="images/using-images/event-venue.jpg" alt="Locația evenimentului" loading="lazy">
       </figure>
 
       <div class="map" data-reveal="up">
-        <iframe title="Harta locației" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d10883.258187611758!2d28.834596425355596!3d47.004614258852165!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x40c97ea01a3e6089%3A0x8b7bd74bc15dd0cf!2sShopping%20MallDova!5e0!3m2!1sen!2s!4v1797956822960!5m2!1sen!2s" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <!-- data-src, not src: script.js starts the map when it will not interrupt scrolling -->
+        <iframe title="Harta locației" data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d10883.258187611758!2d28.834596425355596!3d47.004614258852165!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x40c97ea01a3e6089%3A0x8b7bd74bc15dd0cf!2sShopping%20MallDova!5e0!3m2!1sen!2s!4v1797956822960!5m2!1sen!2s" width="600" height="450" style="border:0;" allowfullscreen="" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       </div>
 
       <address class="address caps" data-reveal="up">
@@ -298,19 +304,19 @@
       </div>
 
       <div class="confirm-body paper">
-        <div class="tear tear--top tear--tall" data-seed="53"></div>
+        <div class="tear tear--confirm"></div>
 
-        <h2 class="title script" data-reveal="write"><span>Confirmarea<br>Prezenței</span></h2>
+        <h2 class="title script" data-reveal="write"><span class="wipe"><span>Confirmarea<br>Prezenței</span></span></h2>
 
         <p class="confirm-text" data-reveal="up">
-          Ne-ar face o deosebită plăcere să vă avem alături într-o zi atât de specială pentru noi.
+          Ne-ar face o deosebită plăcere să vă avem alături într-o zi atât de importantă pentru noi.
         </p>
         <p class="confirm-text" data-reveal="up" style="--d:.15s">
           Vă rugăm să ne confirmați prezența accesând butonul de mai jos.
         </p>
 
         <div class="btn-wrap" data-reveal="zoom" style="--d:.2s">
-          <!-- TODO: pune aici link-ul către formular -->
+          <!-- TODO: put link here, i know, i will -->
           <a class="btn-confirm" href="#">
             <span class="btn-label">Confirmă prezența</span>
             <svg class="btn-heart"><use href="#heart"/></svg>
@@ -319,8 +325,8 @@
 
         <svg class="divider" data-reveal="zoom"><use href="#divider"/></svg>
 
-        <img class="rings" src="images/flourishes/rings.png" alt="" width="600" height="491" loading="lazy" data-reveal="up">
-        <p class="signature script" data-reveal="write"><span>Cu drag,<br>Mihaela &amp; Stanislav</span></p>
+        <img class="confirm-ornament" src="images/flourishes/flower.png" alt="" width="115" height="54" loading="lazy" data-reveal="up">
+        <p class="signature script" data-reveal="write"><span class="wipe"><span>Cu drag,<br>Mihaela &amp; Stanislav</span></span></p>
       </div>
     </section>
 

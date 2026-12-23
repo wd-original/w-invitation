@@ -28,7 +28,7 @@
 
   --ease: cubic-bezier(.2, .7, .2, 1);
 
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.2' lighting-color='%23fffaf0'%3E%3CfeDistantLight azimuth='135' elevation='65'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E");
+  --grain: url('images/textures/grain.webp') 0 0 / 260px 260px;
 }
 
 @supports (height: 100svh) {
@@ -97,24 +97,55 @@ section { position: relative; }
 
 
 /* =========================================================
-   Torn paper edges (SVG is generated in script.js)
+   Torn paper edges (images, shadow included)
    ========================================================= */
 .tear {
   position: absolute;
   left: 0;
+  bottom: calc(100% - 1px);
   width: 100%;
-  height: 26px;
+  height: 34px;
   z-index: 2;
   pointer-events: none;
-  filter: drop-shadow(0 -3px 3px rgba(50, 35, 20, .16));
+  background: center / 100% 100% no-repeat;
 }
-.tear--top { bottom: calc(100% - 1px); }
-.tear--tall { height: 40px; }
-.tear svg { display: block; width: 100%; height: 100%; }
-.tear .fibre { fill: #fffdf9; }
-.tear .body { fill: var(--paper); }
-.story > .tear .body { fill: var(--paper-light); }
-.program > .tear .body { fill: var(--wine-deep); }
+.tear--music { background-image: url('images/textures/tear-music.webp'); }
+.tear--story { background-image: url('images/textures/tear-story.webp'); }
+.tear--program { background-image: url('images/textures/tear-program.webp'); }
+.tear--date { background-image: url('images/textures/tear-date.webp'); }
+.tear--confirm { height: 48px; background-image: url('images/textures/tear-confirm.webp'); }
+
+
+/* =========================================================
+   Loading screen
+   ========================================================= */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: #f7f4ee;
+}
+html:not(.js) .loader { display: none; }
+.loader-names {
+  font-size: 1.5rem;
+  font-weight: 200;
+  letter-spacing: .3em;
+  text-indent: .3em;
+}
+.loader-names span { color: var(--champagne); }
+.loader-track { width: 150px; height: 2px; overflow: hidden; background: var(--line); }
+.loader-bar {
+  display: block;
+  height: 100%;
+  background: var(--wine);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform .2s ease-out;
+}
 
 
 /* =========================================================
@@ -141,17 +172,36 @@ html:not(.js) .envelope { display: none; }
   transition: transform 1.5s cubic-bezier(.7, 0, .25, 1) .35s;
   will-change: transform;
 }
-.env-flap { z-index: 2; filter: drop-shadow(0 12px 14px rgba(70, 52, 32, .26)); }
+.env-flap { z-index: 2; overflow: hidden; }
 
 .env-paper {
   position: absolute;
   inset: 0;
-  background: var(--lace-tile, none), var(--grain), #f7f4ee;
-  background-size: 240px 240px, 260px 260px, auto;
+  background: url('images/textures/lace-paper.webp') 0 0 / 240px 240px, var(--grain), #f7f4ee;
 }
-.env-pocket-paper { background-color: #efeae1; }
+/* the flap point is 64.5% down, its corners 47% (same numbers in script.js: fit) */
+.env-flap-paper { clip-path: polygon(0 0, 100% 0, 100% 47%, 50% 64.5%, 0 47%); }
+.env-pocket-paper { background-color: #efeae1; clip-path: polygon(0 46.6%, 50% 64.1%, 100% 46.6%, 100% 100%, 0 100%); }
 
-.env-lace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* two straight strips of lace that meet under the seal */
+.env-trim {
+  position: absolute;
+  top: calc(64.5% - 30px * var(--trim, 1));
+  width: calc(50vw + 20vh);
+  height: calc(84px * var(--trim, 1));
+  background: url('images/textures/lace-trim.webp') 0 0 / auto 100% repeat-x;
+}
+.env-trim--l {
+  right: 50%;
+  background-position-x: 100%;
+  transform-origin: 100% calc(30px * var(--trim, 1));
+  transform: rotate(var(--edge-angle, 37deg));
+}
+.env-trim--r {
+  left: 50%;
+  transform-origin: 0 calc(30px * var(--trim, 1));
+  transform: rotate(calc(-1 * var(--edge-angle, 37deg)));
+}
 
 .env-content {
   position: absolute;
@@ -159,7 +209,6 @@ html:not(.js) .envelope { display: none; }
   left: 0;
   right: 0;
   padding: 0 16px;
-  animation: rise 1.4s var(--ease) both;
 }
 
 .env-tagline {
@@ -193,9 +242,9 @@ html:not(.js) .envelope { display: none; }
   top: 64%;
   width: min(33vw, 17vh, 170px);
   translate: -50% -48%;
-  filter: drop-shadow(0 6px 8px rgba(70, 50, 25, .35));
-  animation: seal-in 1.2s var(--ease) .3s both;
+  will-change: transform;
 }
+.env-seal img { width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(70, 50, 25, .35)); }
 
 .env-open {
   position: absolute;
@@ -207,14 +256,11 @@ html:not(.js) .envelope { display: none; }
   text-indent: .34em;
   font-size: .85rem;
   font-weight: 400;
-  animation: breathe 2.2s ease-in-out infinite;
-  transition: opacity .3s;
 }
 
 .envelope.opening { pointer-events: none; }
 .envelope.opening .env-flap { transform: translateY(-84%); }
 .envelope.opening .env-pocket { transform: translateY(68%); }
-.envelope.opening .env-open { animation: none; opacity: 0; }
 .envelope.opening .env-seal { animation: seal-press .5s ease; }
 
 
@@ -235,7 +281,8 @@ html:not(.js) .envelope { display: none; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 100%;
+  object-position: 50% 0; /* always keep the top (the sky) for the names */
+  transform-origin: 50% 0;
 }
 
 .hero-top {
@@ -246,10 +293,9 @@ html:not(.js) .envelope { display: none; }
 
 .hero-crest {
   width: min(34%, calc(var(--screen) * .155));
-  height: auto;
   margin: 0 auto;
-  filter: drop-shadow(0 0 10px rgba(255, 252, 245, .75));
 }
+.hero-crest img { width: 100%; height: auto; filter: drop-shadow(0 0 10px rgba(255, 252, 245, .75)); }
 
 .hero-names { margin-top: 2px; text-shadow: 0 0 14px rgba(255, 252, 245, .9); }
 .hero-names span {
@@ -282,20 +328,24 @@ html:not(.js) .envelope { display: none; }
 .js body.is-open .hero-crest { opacity: 1; scale: 1; }
 .js body.is-open .hero-names span { opacity: 1; translate: 0 0; }
 
+.locked .hero-photo, .locked .hero-crest, .locked .hero-names span { will-change: transform, opacity; }
+
 .scroll-cue {
   position: absolute;
   left: 50%;
   bottom: 34px;
-  width: 1px;
+  width: 9px;
   height: 56px;
+  margin-left: -4px;
   overflow: hidden;
-  filter: drop-shadow(0 0 3px rgba(0, 0, 0, .65));
 }
 .scroll-cue span {
   display: block;
-  width: 100%;
+  width: 1px;
   height: 100%;
+  margin: 0 auto;
   background: #fffdf9;
+  box-shadow: 0 0 3px rgba(0, 0, 0, .65);
   animation: drip 2s ease-in-out infinite;
 }
 
@@ -364,9 +414,8 @@ html:not(.js) .envelope { display: none; }
   left: 0;
   right: 0;
   bottom: 100%;
-  height: 14px;
-  filter: drop-shadow(0 -2px 2px rgba(60, 40, 20, .18));
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Ccircle cx='14' cy='14' r='13.5' fill='%23ede6da'/%3E%3Ccircle cx='14' cy='6' r='2' fill='%23fbf9f5'/%3E%3Ccircle cx='8' cy='10' r='1.3' fill='%23fbf9f5'/%3E%3Ccircle cx='20' cy='10' r='1.3' fill='%23fbf9f5'/%3E%3C/svg%3E") repeat-x center bottom;
+  height: 20px;
+  background: url('images/textures/scallop.webp') center bottom / 28px 20px repeat-x;
 }
 
 .arch {
@@ -397,7 +446,8 @@ html:not(.js) .envelope { display: none; }
   margin-bottom: 2vh;
 }
 .invite-name { font-size: min(calc(var(--col) * .135), calc(var(--screen) * .075), 68px); line-height: 1.2; }
-.invite-flower { width: 92px; height: auto; margin: 2px auto; }
+/* fixed box, so another picture never changes the layout */
+.invite-ornament { width: 92px; height: auto; aspect-ratio: 115 / 54; object-fit: contain; margin: 2px auto; }
 .invite .divider { margin: 16px auto; }
 .invite-text { font-size: .92rem; color: var(--ink-soft); max-width: 300px; margin: 0 auto; }
 .invite-text--small { margin-top: 16px; color: var(--ink); font-size: .7rem; }
@@ -466,11 +516,19 @@ html:not(.js) .envelope { display: none; }
 .kids-heart.in { animation: beat 1.8s ease-in-out 1.2s infinite; }
 
 .heart-frame { width: min(74%, calc(var(--screen) * .31), 310px); margin-top: 20px; }
+.heart-frame { position: relative; }
 .heart-frame svg { display: block; width: 100%; height: auto; overflow: visible; }
+.heart-draw { position: absolute; inset: -2.13% -2%; overflow: hidden; }
 .heart-line { fill: none; stroke: #fff; stroke-width: 2.2; }
 .heart-line--outer { stroke: var(--champagne); stroke-width: .7; }
-.js .heart-line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 2.4s ease .4s; }
-.js .heart-frame.in .heart-line { stroke-dashoffset: 0; }
+
+/* the outline is uncovered from the tip upwards: the box and its content
+   move in opposite directions, so the drawing itself stays still */
+.js .heart-draw { transform: translateY(100%); }
+.js .heart-draw svg { transform: translateY(-100%); }
+.js .heart-draw, .js .heart-draw svg { transition: transform 1.9s cubic-bezier(.45, .05, .35, 1) .5s; }
+.js .heart-frame.near :is(.heart-draw, .heart-draw svg) { will-change: transform; }
+.js .heart-frame.in :is(.heart-draw, .heart-draw svg) { transform: none; }
 
 
 /* =========================================================
@@ -478,8 +536,7 @@ html:not(.js) .envelope { display: none; }
    ========================================================= */
 .program {
   padding: 40px 20px 60px;
-  background: var(--grain), var(--wine-deep);
-  background-blend-mode: multiply;
+  background: var(--wine-deep);
   color: var(--paper);
   text-align: center;
 }
@@ -489,6 +546,20 @@ html:not(.js) .envelope { display: none; }
 .timeline { position: relative; list-style: none; max-width: 420px; margin: 0 auto; }
 
 .event { position: relative; height: 116px; }
+
+/* the wire from the previous bulb: ::before is off (dotted), ::after is on */
+.event + .event::before, .event + .event::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: 26%;
+  width: 48%;
+  height: 100%;
+  background: center / 100% 100% no-repeat;
+}
+.event + .event::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116' preserveAspectRatio='none'%3E%3Cpath d='M1 0C1 64 99 52 99 116' fill='none' stroke='%23d9c9ac' stroke-opacity='.45' stroke-width='2' stroke-dasharray='1 7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+.event + .event::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116' preserveAspectRatio='none'%3E%3Cpath d='M1 0C1 64 99 52 99 116' fill='none' stroke='%23d8bd8b' stroke-width='1.8' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); opacity: 0; transition: opacity .35s ease-out; }
+.event:nth-child(odd)::before, .event:nth-child(odd)::after { transform: scaleX(-1); }
 
 .event-node {
   position: absolute;
@@ -504,23 +575,35 @@ html:not(.js) .envelope { display: none; }
   border-radius: 50%;
   background: var(--wine-deep);
   color: var(--champagne);
-  transition: background-color .5s, color .5s, scale .6s var(--ease), box-shadow .6s;
+  transition: transform .5s var(--ease);
 }
-.event-node svg,
-.event-node use {
+/* the lit face of the bulb */
+.event-node::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--paper-light);
+  box-shadow: 0 0 0 6px rgba(173, 150, 112, .28);
+  opacity: 0;
+  transition: opacity .35s ease-out;
+}
+.event-node svg {
+  position: relative;
+  width: 38px;
+  height: 38px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.event-node svg { width: 38px; height: 38px; }
-.event.reached .event-node {
-  background: var(--paper-light);
-  color: var(--wine);
-  scale: 1.1;
-  box-shadow: 0 0 0 6px rgba(173, 150, 112, .28);
-}
+
+.event.near .event-node { will-change: transform; }
+.event.near::after, .event.near .event-node::before { will-change: opacity; }
+
+.event.lit::after, .event.lit .event-node::before { opacity: 1; }
+.event.lit .event-node { color: var(--wine); transform: scale(1.1); }
 
 .event-info {
   position: absolute;
@@ -542,16 +625,10 @@ html:not(.js) .envelope { display: none; }
 .event:nth-child(even) .event-node { left: auto; right: calc(26% - 32px); }
 .event:nth-child(even) .event-info { left: 0; right: calc(26% + 48px); text-align: right; }
 
-.js .event-info { opacity: 0; transition: opacity .7s ease, transform .9s var(--ease); transform: translateX(34px); }
+.js .event-info { opacity: .01; transform: translateX(34px); transition: opacity .7s ease, transform .9s var(--ease); }
 .js .event:nth-child(even) .event-info { transform: translateX(-34px); }
-.js .event.seen .event-info { opacity: 1; transform: none; }
-
-.route-holder { position: absolute; inset: 0; pointer-events: none; }
-.route { width: 100%; height: 100%; overflow: visible; }
-.route-base, .route-fill { fill: none; stroke-linecap: round; }
-.route-base { stroke: rgba(217, 201, 172, .4); stroke-width: 2; stroke-dasharray: 1 7; }
-.route-fill { stroke: var(--champagne); stroke-width: 1.6; }
-.route-marker { fill: var(--paper-light); }
+.js .event.near .event-info { will-change: transform, opacity; }
+.js .event.lit .event-info { opacity: 1; transform: none; }
 
 
 /* =========================================================
@@ -562,11 +639,27 @@ html:not(.js) .envelope { display: none; }
 .collage { display: flex; justify-content: center; align-items: flex-start; margin-bottom: 36px; }
 .collage-a { width: 56%; rotate: -5deg; }
 .collage-b { width: 48%; margin: 54px 0 0 -8%; rotate: 5deg; z-index: 1; }
-.collage img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 
-.torn-photo { position: relative; filter: drop-shadow(0 9px 10px rgba(50, 35, 20, .28)); }
-.torn-paper { background: #fffdf9; }
-.torn-paper img { width: 100%; }
+/* a normal photo under an image of a torn paper frame; --w and --h are
+   the size the frame was drawn for, and it scales with the photo */
+.torn-photo { position: relative; aspect-ratio: var(--w) / var(--h); }
+.torn-photo img {
+  position: absolute;
+  left: calc(550% / var(--w));
+  top: calc(550% / var(--h));
+  width: calc(100% - 1100% / var(--w));
+  height: calc(100% - 1100% / var(--h));
+  object-fit: cover;
+}
+.torn-photo::after {
+  content: '';
+  position: absolute;
+  inset: calc(-2400% / var(--h)) calc(-2400% / var(--w));
+  background: var(--frame) center / 100% 100% no-repeat;
+}
+.collage-a { --w: 196; --h: 261; --frame: url('images/textures/frame-1.webp'); }
+.collage-b { --w: 168; --h: 224; --frame: url('images/textures/frame-2.webp'); }
+.venue { --w: 350; --h: 262; --frame: url('images/textures/frame-3.webp'); }
 
 .calendar {
   position: relative;
@@ -611,6 +704,7 @@ html:not(.js) .envelope { display: none; }
   stroke-linecap: round;
 }
 .js .scribble path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s ease-in-out 1s; }
+.calendar.near .scribble { will-change: transform; } /* own small layer, so only it is redrawn */
 .js .calendar.in .scribble path { stroke-dashoffset: 0; }
 
 .countdown {
@@ -646,14 +740,12 @@ html:not(.js) .envelope { display: none; }
   color: var(--wine);
   font-variant-numeric: tabular-nums;
 }
-.num.tick { animation: tick .5s var(--ease); }
 .lbl { display: block; font-size: .58rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .colon { color: var(--champagne); font-size: 1.3rem; }
 
 .location-divider { margin: 46px auto 18px; }
 
 .venue { max-width: 420px; margin: 18px auto 30px; rotate: -1.500deg; }
-.venue img { aspect-ratio: 4 / 3; object-fit: cover; }
 
 .map {
   padding: 8px;
@@ -686,7 +778,6 @@ html:not(.js) .envelope { display: none; }
 
 .confirm-photo { height: calc(var(--screen) * .62); overflow: hidden; }
 .confirm-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
-.tear + .title { padding-top: 0; }
 
 .confirm-body { position: relative; margin-top: -30px; padding: 34px 22px 90px; }
 
@@ -735,15 +826,16 @@ html:not(.js) .envelope { display: none; }
 .btn-confirm:focus-visible { outline: 2px solid var(--champagne); outline-offset: 4px; }
 .btn-heart { width: 14px; height: 13px; fill: var(--champagne); animation: beat 1.8s ease-in-out infinite; }
 
-.rings { width: 118px; height: auto; margin: 26px auto 0; }
+.confirm-ornament { width: 118px; height: auto; aspect-ratio: 600 / 491; object-fit: contain; margin: 26px auto 0; }
 .signature { font-size: 2.3rem; line-height: 1.5; margin-top: 10px; }
 
 
 /* =========================================================
-   Scroll reveals
+   Scroll reveals: only transform and opacity, which phones
+   animate on the graphics chip without redrawing anything
    ========================================================= */
 .js [data-reveal] {
-  opacity: 0;
+  opacity: .01; /* not 0: browsers skip preparing fully invisible elements */
   transition:
     opacity 1s ease var(--d, 0s),
     transform 1.1s var(--ease) var(--d, 0s);
@@ -752,25 +844,31 @@ html:not(.js) .envelope { display: none; }
 .js [data-reveal="left"] { transform: translateX(-52px); }
 .js [data-reveal="right"] { transform: translateX(52px); }
 .js [data-reveal="zoom"] { transform: scale(.82); }
+.js [data-reveal].near { will-change: transform, opacity; }
 .js [data-reveal].in { opacity: 1; transform: none; }
 
-/* "handwriting" wipe for script headings */
+/* "handwriting" for script headings: .wipe slides in while its text slides
+   the other way, so the letters stay still and appear left to right */
 .js [data-reveal="write"] { opacity: 1; }
-.js [data-reveal="write"] > span {
-  display: inline-block;
-  clip-path: inset(-30% 100% -30% -10%);
-  transition: clip-path 1.8s cubic-bezier(.45, .05, .35, 1) var(--d, 0s);
-}
-.js [data-reveal="write"].in > span { clip-path: inset(-30% -10% -30% -10%); }
+.js [data-reveal="write"].near { will-change: auto; }
+.wipe { display: inline-block; overflow: hidden; margin: -.4em -.5em; vertical-align: top; }
+.wipe > span { display: block; padding: .4em .5em; }
+.js .wipe { transform: translateX(-100%); }
+.js .wipe > span { transform: translateX(100%); }
+.js .wipe, .js .wipe > span { transition: transform 1.7s cubic-bezier(.45, .05, .35, 1) var(--d, 0s); }
+.js .near :is(.wipe, .wipe > span) { will-change: transform; }
+.js .in :is(.wipe, .wipe > span) { transform: none; }
+
+/* endless animations rest while their section is off screen */
+main > :not(.live) :is(.scroll-cue span, .music-btn img, .note, .kids-heart, .btn-heart),
+main > :not(.live) .btn-wrap::before,
+main > :not(.live) .btn-wrap::after { animation-play-state: paused !important; }
 
 
 /* =========================================================
    Keyframes
    ========================================================= */
-@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
-@keyframes seal-in { from { opacity: 0; scale: 1.35; } }
 @keyframes seal-press { 40% { scale: .9; } 70% { scale: 1.08; } }
-@keyframes breathe { 50% { opacity: .35; transform: translateY(4px); } }
 @keyframes drip {
   0% { transform: translateY(-100%); }
   60%, 100% { transform: translateY(100%); }
@@ -782,7 +880,6 @@ html:not(.js) .envelope { display: none; }
   100% { opacity: 0; transform: translateY(-64px) rotate(14deg); }
 }
 @keyframes beat { 15% { scale: 1.25; } 30% { scale: 1; } 45% { scale: 1.15; } 60% { scale: 1; } }
-@keyframes tick { from { opacity: .15; transform: translateY(-45%); } }
 @keyframes ripple {
   0% { opacity: .7; transform: scale(1); }
   70%, 100% { opacity: 0; transform: scale(1.14, 1.34); }
@@ -803,7 +900,7 @@ html:not(.js) .envelope { display: none; }
   .arch-heart { width: 20px; height: 18px; margin-bottom: 4px; }
   .invite-title { font-size: min(calc(var(--col) * .08), calc(var(--screen) * .048)); margin-bottom: 4px; }
   .invite-name { font-size: min(calc(var(--col) * .125), calc(var(--screen) * .064)); }
-  .invite-flower { width: 72px; }
+  .invite-ornament { width: 72px; }
   .invite .divider { margin: 8px auto; }
   .invite-text { font-size: .83rem; line-height: 1.6; }
   .invite-text--small { margin-top: 8px; font-size: .64rem; }
