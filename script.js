@@ -7,9 +7,9 @@
    --------------------------------------------------------- */
 const WEDDING_DATE = '2027-08-02T16:00:00+03:00';
 
-/* The loading screen stays between these two times (milliseconds),
-   even if a slow connection is still downloading something. */
-const LOADER_MIN = 350;
+/* Loading screen, in milliseconds: it shows for at least MIN, and leaves
+   MAX after the page was opened even if something is still downloading. */
+const LOADER_MIN = 300;
 const LOADER_MAX = 800;
 
 const root = document.documentElement;
@@ -127,9 +127,9 @@ async function runLoader() {
   };
   const everything = Promise.all(tasks.map((task) => task.then(step, step)));
 
-  await Promise.all([wait(LOADER_MIN), Promise.race([everything, wait(LOADER_MAX)])]);
+  await Promise.all([wait(LOADER_MIN), Promise.race([everything, wait(LOADER_MAX - performance.now())])]);
   bar.style.transform = 'scaleX(1)';
-  await wait(140);
+  await wait(120);
   loader.remove();
 }
 
@@ -141,6 +141,7 @@ async function loadRestInBackground() {
     image.loading = 'eager';
     await image.decode().catch(() => {});
   }
+  $('#song').preload = 'metadata';
 }
 
 
